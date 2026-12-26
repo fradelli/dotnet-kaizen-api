@@ -1,0 +1,12 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Kaizen.Api/Kaizen.Api.csproj" />
+    <Project Path="src/Kaizen.Application/Kaizen.Application.csproj" />
+    <Project Path="src/Kaizen.Domain/Kaizen.Domain.csproj" />
+    <Project Path="src/Kaizen.Infrastructure/Kaizen.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Kaizen.IntegrationTests/Kaizen.IntegrationTests.csproj" />
+    <Project Path="tests/Kaizen.UnitTests/Kaizen.UnitTests.csproj" />
+  </Folder>
+</Solution>

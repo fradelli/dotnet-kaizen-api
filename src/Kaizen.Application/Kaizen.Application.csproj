@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="../Kaizen.Domain/Kaizen.Domain.csproj" />
+  </ItemGroup>
+</Project>
