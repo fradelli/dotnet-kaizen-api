@@ -1,8 +1,11 @@
+using Kaizen.Application.Auth;
 using Kaizen.Application.Health;
+using Kaizen.Infrastructure.Auth;
 using Kaizen.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
 using Npgsql;
 
@@ -21,6 +24,21 @@ public static class DependencyInjection
         services.AddSingleton<IReadinessProbe, DatabaseReadinessProbe>();
         services.AddDbContext<KaizenDbContext>((provider, options) =>
             Configure(options, provider.GetRequiredService<NpgsqlDataSource>()));
+
+        return services.AddAuth();
+    }
+
+    private static IServiceCollection AddAuth(this IServiceCollection services)
+    {
+        services.AddOptions<AuthOptions>().BindConfiguration(AuthOptions.SectionName).ValidateOnStart();
+        services.AddSingleton<IValidateOptions<AuthOptions>, AuthOptionsValidator>();
+        services.TryAddSingleton(TimeProvider.System);
+        services.AddScoped<IAuthTransaction, AuthTransaction>();
+        services.AddScoped<ISessionStore, SessionStore>();
+        services.AddScoped<AuthenticateSession>();
+        services.AddScoped<GetSignInMethods>();
+        services.AddScoped<SessionOpener>();
+        services.AddScoped<SignOut>();
 
         return services;
     }

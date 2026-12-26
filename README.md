@@ -2,7 +2,7 @@
 
 The C# API of Kaizen. It will own accounts, sign-in, and sessions, as the [decision record](https://github.com/fradelli/nextjs-kaizen-app/blob/developer/docs/decisions/CSHARP-API-AND-AUTHENTICATION.md) explains. Schedule, training, and nutrition stay in [`fradelli/nextjs-kaizen-app`](https://github.com/fradelli/nextjs-kaizen-app).
 
-Today it has only the foundation: health endpoints and no sign-in.
+Today it checks and ends sessions. No sign-in method exists yet, so nobody can open one.
 
 ## Requirements
 
@@ -54,6 +54,7 @@ The API reads environment variables and stops at startup when one is wrong. The 
 
 | Variable | Required | Meaning |
 | --- | --- | --- |
+| `Auth__AppOrigin` | Yes | Origin that the browser sees, such as `https://app.example.com`. With `https` outside development |
 | `Database__ConnectionString` | Yes | PostgreSQL connection of the runtime role |
 | `Database__MigrationConnectionString` | Only by `migrate` | PostgreSQL connection of the migration role. Do not give it to the running API |
 | `Proxy__TrustedNetworks__0`, `__1`, … | No | Networks of the proxy, such as `172.20.0.0/16`. Without one the API ignores `X-Forwarded-*` |
@@ -65,6 +66,7 @@ The passwords in `compose.yaml` and `appsettings.Development.json` work only in 
 ## Documents
 
 - [Architecture](docs/architecture.md): layers, modules, errors, and the HTTP foundation
+- [Authentication](docs/authentication.md): sessions, the cookie, and how the web app reads them
 - [Persistence](docs/persistence.md): database roles, conventions, and migrations
 - [Agent rules](CLAUDE.md)
 - [Changelog](CHANGELOG.md)

@@ -8,6 +8,8 @@ public sealed class StartupTests
     [Theory]
     [InlineData("Database:ConnectionString", null, "Database__ConnectionString")]
     [InlineData("Database:ConnectionString", "top-secret", "Database__ConnectionString")]
+    [InlineData("Auth:AppOrigin", null, "Auth__AppOrigin")]
+    [InlineData("Auth:AppOrigin", "http://top-secret", "Auth__AppOrigin")]
     [InlineData("Proxy:TrustedNetworks:0", "top-secret", "Proxy__TrustedNetworks__0")]
     public void Wrong_setting_stops_the_startup_and_is_named(string key, string? value, string variable)
     {
