@@ -15,6 +15,7 @@ public sealed class PostgresFixture : IAsyncLifetime
 {
     public const string Image = "postgres:18.6-alpine";
     private const string Template = "kaizen_template";
+    private const string MigratedTemplate = "kaizen_migrated";
 
     private readonly PostgreSqlContainer _server = new PostgreSqlBuilder(Image)
         .WithEnvironment("KAIZEN_AUTH_MIGRATION_PASSWORD", "migration-test")
@@ -38,6 +39,10 @@ public sealed class PostgresFixture : IAsyncLifetime
             CREATE TABLE public.workspace (id integer PRIMARY KEY);
             INSERT INTO public.workspace VALUES (1);
             """);
+
+        await ExecuteAsync("postgres", $"CREATE DATABASE {MigratedTemplate} TEMPLATE {Template}");
+        await using var factory = Connect(MigratedTemplate);
+        await DatabaseMigrator.MigrateAsync(factory.Services, TestContext.Current.CancellationToken);
     }
 
     public async ValueTask DisposeAsync() => await _server.DisposeAsync();
@@ -53,24 +58,28 @@ public sealed class PostgresFixture : IAsyncLifetime
     }
 
     /// <summary>Returns the API on a database that has the roles and no migration.</summary>
-    public async Task<ApiFactory> CreateApiOnEmptyDatabaseAsync()
+    public Task<ApiFactory> CreateApiOnEmptyDatabaseAsync() => CopyAsync(Template);
+
+    /// <summary>
+    /// Returns the API on a database that has every migration. The API has not started, so a test can still
+    /// change its settings.
+    /// </summary>
+    public Task<ApiFactory> CreateApiAsync() => CopyAsync(MigratedTemplate);
+
+    private async Task<ApiFactory> CopyAsync(string template)
     {
         var name = $"test_{Guid.NewGuid():N}";
-        await ExecuteAsync("postgres", $"CREATE DATABASE {name} TEMPLATE {Template}");
+        await ExecuteAsync("postgres", $"CREATE DATABASE {name} TEMPLATE {template}");
 
+        return Connect(name);
+    }
+
+    private ApiFactory Connect(string name)
+    {
         var factory = new ApiFactory();
         factory.Settings["Database:ConnectionString"] = ConnectAs("kaizen_auth_runtime", "runtime-test", name);
         factory.Settings["Database:MigrationConnectionString"] =
             ConnectAs("kaizen_auth_migration", "migration-test", name);
-
-        return factory;
-    }
-
-    /// <summary>Returns the API on a database that has every migration.</summary>
-    public async Task<ApiFactory> CreateApiAsync()
-    {
-        var factory = await CreateApiOnEmptyDatabaseAsync();
-        await DatabaseMigrator.MigrateAsync(factory.Services, TestContext.Current.CancellationToken);
 
         return factory;
     }

@@ -131,6 +131,7 @@
       "name": "authentication",
       "paths": [
         "src/**/Auth/**",
+        "src/Kaizen.Infrastructure/Email/**",
         "src/Kaizen.Api/Controllers/AuthController.cs"
       ],
       "rules": [
@@ -209,6 +210,7 @@
     {
       "paths": [
         "src/**/Auth/**",
+        "src/Kaizen.Infrastructure/Email/**",
         "src/Kaizen.Api/Http/AppOriginMiddleware.cs"
       ],
       "reason": "Check that no change lets a revoked session continue or exposes a token."

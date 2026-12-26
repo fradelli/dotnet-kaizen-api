@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using Kaizen.Application.Auth;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
@@ -17,15 +18,34 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
     public Dictionary<string, string> Settings { get; } = new()
     {
         ["Auth:AppOrigin"] = AppOrigin,
+        ["Auth:RateLimitSecret"] = "integration-tests-only-not-a-real-secret",
+        ["Auth:SignUpEnabled"] = "true",
         ["Database:ConnectionString"] = UnreachableDatabase,
+        ["Email:FromAddress"] = "no-reply@example.com",
+        ["Email:Host"] = "smtp.example.com",
     };
 
     public TestClock Clock { get; } = new();
+
+    public TestInbox Inbox { get; } = new();
 
     public ConcurrentQueue<string> Logs { get; } = new();
 
     /// <summary>The address that the API sees as its caller. The test server has none.</summary>
     public System.Net.IPAddress? CallerAddress { get; init; }
+
+    /// <summary>Returns another instance of the API on the same database, with its own inbox and clock.</summary>
+    public ApiFactory CreateSibling(System.Net.IPAddress? callerAddress = null)
+    {
+        var sibling = new ApiFactory { CallerAddress = callerAddress };
+
+        foreach (var (key, value) in Settings)
+        {
+            sibling.Settings[key] = value;
+        }
+
+        return sibling;
+    }
 
     /// <summary>Every request comes from the application, unless the test changes the header.</summary>
     protected override void ConfigureClient(HttpClient client)
@@ -47,6 +67,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
         {
             services.AddControllers().AddApplicationPart(typeof(ProbeController).Assembly);
             services.AddSingleton<TimeProvider>(Clock);
+            services.AddSingleton<ILinkSender>(Inbox);
             services.AddSingleton<IStartupFilter>(new CallerAddressFilter(CallerAddress));
             services.AddSingleton<ILoggerProvider>(new LogCollector(Logs));
         });

@@ -1,6 +1,7 @@
 using Kaizen.Application.Auth;
 using Kaizen.Application.Health;
 using Kaizen.Infrastructure.Auth;
+using Kaizen.Infrastructure.Email;
 using Kaizen.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
@@ -33,10 +34,27 @@ public static class DependencyInjection
         services.AddOptions<AuthOptions>().BindConfiguration(AuthOptions.SectionName).ValidateOnStart();
         services.AddSingleton<IValidateOptions<AuthOptions>, AuthOptionsValidator>();
         services.TryAddSingleton(TimeProvider.System);
+        services.AddOptions<EmailOptions>().BindConfiguration(EmailOptions.SectionName).ValidateOnStart();
+        services.AddSingleton<IValidateOptions<EmailOptions>, EmailOptionsValidator>();
+        services.AddSingleton(provider =>
+            new SignUpPolicy(provider.GetRequiredService<IOptions<AuthOptions>>().Value.SignUpEnabled));
+        services.AddSingleton<ILinkSender, SmtpLinkSender>();
+        services.AddSingleton<MagicLinkWorker>();
+        services.AddSingleton<IMagicLinkRequests>(provider => provider.GetRequiredService<MagicLinkWorker>());
+        services.AddHostedService(provider => provider.GetRequiredService<MagicLinkWorker>());
+        services.AddSingleton<ExpiredDataCleaner>();
+        services.AddHostedService(provider => provider.GetRequiredService<ExpiredDataCleaner>());
+        services.AddScoped<IAccountStore, AccountStore>();
         services.AddScoped<IAuthTransaction, AuthTransaction>();
+        services.AddScoped<IChallengeStore, ChallengeStore>();
+        services.AddScoped<IRateLimiter, RateLimiter>();
         services.AddScoped<ISessionStore, SessionStore>();
+        services.AddScoped<AccountRegistrar>();
         services.AddScoped<AuthenticateSession>();
+        services.AddScoped<ConsumeMagicLink>();
         services.AddScoped<GetSignInMethods>();
+        services.AddScoped<RequestMagicLink>();
+        services.AddScoped<SendMagicLink>();
         services.AddScoped<SessionOpener>();
         services.AddScoped<SignOut>();
 

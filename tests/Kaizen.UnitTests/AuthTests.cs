@@ -49,7 +49,7 @@ public sealed class AuthTests
     public void App_origin_must_fit_the_environment(string environment, string origin, bool valid)
     {
         var result = new AuthOptionsValidator(new StubEnvironment(environment))
-            .Validate(null, new AuthOptions { AppOrigin = origin });
+            .Validate(null, new AuthOptions { AppOrigin = origin, RateLimitSecret = new string('a', 32) });
 
         Assert.Equal(valid, result.Succeeded);
     }

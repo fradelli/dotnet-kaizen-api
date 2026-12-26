@@ -38,7 +38,7 @@ public sealed class DatabaseTests(PostgresFixture postgres)
         Assert.False(database.HasPendingModelChanges());
         Assert.Empty(await database.GetPendingMigrationsAsync(Cancellation));
         Assert.Equal(
-            "auth.__ef_migrations_history,auth.account,auth.account_identity,auth.auth_session,public.workspace",
+            "auth.__ef_migrations_history,auth.account,auth.account_identity,auth.auth_challenge,auth.auth_rate_limit,auth.auth_session,public.workspace",
             await RunAsync(factory, "ConnectionString", ListTables));
     }
 

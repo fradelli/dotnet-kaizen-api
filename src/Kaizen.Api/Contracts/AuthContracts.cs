@@ -10,3 +10,25 @@ internal sealed record CurrentAccountResponse(
     [property: Required] Guid Id,
     [property: Required] string Email,
     [property: Required] IReadOnlyList<SignInMethod> SignInMethods);
+
+public sealed record RequestMagicLinkRequest
+{
+    [Required]
+    [EmailAddress]
+    [MaxLength(254)]
+    public required string Email { get; init; }
+}
+
+/// <param name="Status">Always <c>accepted</c>, whatever the email is.</param>
+internal sealed record RequestMagicLinkResponse([property: Required] string Status)
+{
+    public static RequestMagicLinkResponse Accepted { get; } = new("accepted");
+}
+
+public sealed record ConsumeMagicLinkRequest
+{
+    /// <summary>The value after <c>#token=</c> in the link.</summary>
+    [Required]
+    [StringLength(256, MinimumLength = 32)]
+    public required string Token { get; init; }
+}

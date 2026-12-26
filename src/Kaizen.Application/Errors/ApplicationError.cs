@@ -4,4 +4,5 @@ namespace Kaizen.Application.Errors;
 /// <param name="Kind">Decides the HTTP status.</param>
 /// <param name="Code">Public code from <see cref="ErrorCodes"/> or from the feature.</param>
 /// <param name="Message">Text for developers, without personal data.</param>
-public sealed record ApplicationError(ErrorKind Kind, string Code, string Message);
+/// <param name="RetryAfter">How long the caller must wait, when a limit is over.</param>
+public sealed record ApplicationError(ErrorKind Kind, string Code, string Message, TimeSpan? RetryAfter = null);

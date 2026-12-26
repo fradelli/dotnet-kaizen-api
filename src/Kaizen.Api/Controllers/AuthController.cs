@@ -1,7 +1,9 @@
 using Kaizen.Api.Auth;
 using Kaizen.Api.Contracts;
 using Kaizen.Api.Errors;
+using Kaizen.Api.Http;
 using Kaizen.Application.Auth;
+using Kaizen.Domain.Auth;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -28,6 +30,56 @@ public sealed partial class AuthController(SessionCookie cookie, ILogger<AuthCon
             account.Id,
             account.Email,
             await getMethods.ExecuteAsync(account.Id, cancellationToken)));
+    }
+
+    [Consumes("application/json")]
+    [HttpPost("magic-link/request", Name = "requestMagicLink")]
+    [EndpointSummary("Request a magic link")]
+    [EndpointDescription("The answer is the same for every email, also when no link is sent.")]
+    [ProducesResponseType<RequestMagicLinkResponse>(StatusCodes.Status202Accepted, "application/json")]
+    [ProducesResponseType<ApiProblem>(StatusCodes.Status429TooManyRequests, "application/problem+json")]
+    public async Task<IActionResult> RequestMagicLink(
+        RequestMagicLinkRequest body,
+        [FromServices] RequestMagicLink request,
+        CancellationToken cancellationToken)
+    {
+        if (EmailNormalizer.Normalize(body.Email) is not { } email)
+        {
+            ModelState.AddModelError(nameof(body.Email), "The domain is not valid.");
+
+            return ValidationProblem();
+        }
+
+        return await request.ExecuteAsync(email, HttpContext.GetClientAddress(), cancellationToken) is { } error
+            ? this.ToProblem(error)
+            : Accepted(RequestMagicLinkResponse.Accepted);
+    }
+
+    [Consumes("application/json")]
+    [HttpPost("magic-link/consume", Name = "consumeMagicLink")]
+    [EndpointSummary("Sign in with a magic link")]
+    [EndpointDescription("Sets the session cookie. The first sign-in creates the account.")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType<ApiProblem>(StatusCodes.Status401Unauthorized, "application/problem+json")]
+    [ProducesResponseType<ApiProblem>(StatusCodes.Status403Forbidden, "application/problem+json")]
+    [ProducesResponseType<ApiProblem>(StatusCodes.Status409Conflict, "application/problem+json")]
+    [ProducesResponseType<ApiProblem>(StatusCodes.Status410Gone, "application/problem+json")]
+    [ProducesResponseType<ApiProblem>(StatusCodes.Status429TooManyRequests, "application/problem+json")]
+    public async Task<IActionResult> ConsumeMagicLink(
+        ConsumeMagicLinkRequest body,
+        [FromServices] ConsumeMagicLink consume,
+        CancellationToken cancellationToken)
+    {
+        var result = await consume.ExecuteAsync(body.Token, HttpContext.GetClientAddress(), cancellationToken);
+
+        if (!result.IsSuccess)
+        {
+            return this.ToProblem(result.Error);
+        }
+
+        cookie.Write(Response, result.Value.Token);
+
+        return NoContent();
     }
 
     [Consumes("application/json")]

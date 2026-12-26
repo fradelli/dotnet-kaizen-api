@@ -1,4 +1,5 @@
 using System.Net;
+using System.Net.Http.Json;
 using Kaizen.Application.Auth;
 using Kaizen.Application.Results;
 using Kaizen.Domain.Auth;
@@ -10,8 +11,8 @@ using Npgsql;
 namespace Kaizen.IntegrationTests;
 
 /// <summary>
-/// A browser that keeps no cookie, so each test chooses the token that it sends. No sign-in method exists
-/// yet, so it opens a session as a method will: with <see cref="SessionOpener"/>, inside a transaction.
+/// A browser that keeps no cookie, so each test chooses the token that it sends. A test about sessions opens
+/// one directly with <see cref="SessionOpener"/>. A test about a sign-in method uses its endpoints.
 /// </summary>
 internal sealed class AuthClient(ApiFactory factory) : IDisposable
 {
@@ -73,6 +74,25 @@ internal sealed class AuthClient(ApiFactory factory) : IDisposable
 
         return _http.SendAsync(request, Cancellation);
     }
+
+    public Task<HttpResponseMessage> RequestLinkAsync(string email) =>
+        SendAsync(HttpMethod.Post, "/auth/magic-link/request", token: null, content: JsonContent.Create(new { email }));
+
+    /// <summary>Asks for a link and waits for its email.</summary>
+    public async Task<SentLink> GetLinkAsync(string email)
+    {
+        using var response = await RequestLinkAsync(email);
+        Assert.Equal(HttpStatusCode.Accepted, response.StatusCode);
+
+        return await factory.Inbox.ReadAsync();
+    }
+
+    public Task<HttpResponseMessage> ConsumeAsync(string token) =>
+        SendAsync(HttpMethod.Post, "/auth/magic-link/consume", token: null, content: JsonContent.Create(new { token }));
+
+    /// <summary>Reads the session token that a sign-in wrote in the cookie.</summary>
+    public static string ReadToken(HttpResponseMessage response) =>
+        response.Headers.GetValues("Set-Cookie").Single().Split(';')[0][$"{CookieName}=".Length..];
 
     /// <summary>Sends what the reader of Next.js sends: only the cookie.</summary>
     public Task<HttpResponseMessage> GetMeAsync(string? token) =>
