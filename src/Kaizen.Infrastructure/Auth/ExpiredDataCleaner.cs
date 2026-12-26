@@ -8,7 +8,7 @@ using Microsoft.Extensions.Logging;
 namespace Kaizen.Infrastructure.Auth;
 
 /// <summary>
-/// Deletes, every hour, the counters of past windows and the links that expired more than a day ago.
+/// Deletes, every hour, the counters of past windows, an owner grant that nobody used, and the links that expired more than a day ago.
 /// A link holds an email that may belong to nobody with an account, so it does not stay.
 /// </summary>
 internal sealed partial class ExpiredDataCleaner(
@@ -33,6 +33,9 @@ internal sealed partial class ExpiredDataCleaner(
             .ExecuteDeleteAsync(cancellationToken);
         await context.Set<AuthChallenge>()
             .Where(challenge => challenge.ExpiresAt <= lastLinkEnd)
+            .ExecuteDeleteAsync(cancellationToken);
+        await context.Set<OwnerGrant>()
+            .Where(grant => grant.AccountId == null && grant.ExpiresAt <= now)
             .ExecuteDeleteAsync(cancellationToken);
     }
 

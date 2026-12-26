@@ -2,7 +2,7 @@
 
 The C# API of Kaizen. It owns accounts, sign-in, and sessions, as the [decision record](https://github.com/fradelli/nextjs-kaizen-app/blob/developer/docs/decisions/CSHARP-API-AND-AUTHENTICATION.md) explains. Schedule, training, and nutrition stay in [`fradelli/nextjs-kaizen-app`](https://github.com/fradelli/nextjs-kaizen-app).
 
-Today people can sign in with a magic link. Google and the password arrive with the next tasks.
+People can sign in with Google or a magic link. The password arrives with a next task.
 
 ## Requirements
 
@@ -58,6 +58,8 @@ The API reads environment variables and stops at startup when one is wrong. The 
 | `Auth__RateLimitSecret` | Yes | Key that hides addresses and emails in the limit counters. At least 32 random characters |
 | `Auth__SignUpEnabled` | No | `true` lets a sign-in method create an account. Off by default |
 | `Auth__Limits__*` | No | Size and window of each [limit](docs/authentication.md#limits) |
+| `Auth__Google__ClientId`, `Auth__Google__ClientSecret` | No | Both or none. Without them Google sign-in is unavailable. See [how to configure a client](docs/authentication.md#configure-a-client) |
+| `Auth__KeysDirectory` | With Google, outside development | Directory that keeps the keys of a running Google sign-in |
 | `Database__ConnectionString` | Yes | PostgreSQL connection of the runtime role |
 | `Database__MigrationConnectionString` | Only by `migrate` | PostgreSQL connection of the migration role. Do not give it to the running API |
 | `Email__Host`, `Email__FromAddress` | Yes | SMTP server and sender of the links |
@@ -72,7 +74,7 @@ The passwords and the secret in `compose.yaml` and `appsettings.Development.json
 ## Documents
 
 - [Architecture](docs/architecture.md): layers, modules, errors, and the HTTP foundation
-- [Authentication](docs/authentication.md): the magic link, limits, sessions, and how the web app reads them
+- [Authentication](docs/authentication.md): Google, the magic link, the first owner, limits, sessions, and how the web app reads them
 - [Persistence](docs/persistence.md): database roles, conventions, and migrations
 - [Agent rules](CLAUDE.md)
 - [Changelog](CHANGELOG.md)

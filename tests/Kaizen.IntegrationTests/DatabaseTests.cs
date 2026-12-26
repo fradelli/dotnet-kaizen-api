@@ -1,4 +1,3 @@
-using System.Net;
 using Kaizen.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -21,9 +20,8 @@ public sealed class DatabaseTests(PostgresFixture postgres)
     {
         await using var factory = await postgres.CreateApiOnEmptyDatabaseAsync();
         using var client = factory.CreateClient();
-        using var ready = await client.GetAsync("/health/ready", Cancellation);
+        using var ready = await HealthTests.WaitUntilReadyAsync(client);
 
-        Assert.Equal(HttpStatusCode.OK, ready.StatusCode);
         Assert.Equal("public.workspace", await RunAsync(factory, "ConnectionString", ListTables));
     }
 
@@ -38,7 +36,7 @@ public sealed class DatabaseTests(PostgresFixture postgres)
         Assert.False(database.HasPendingModelChanges());
         Assert.Empty(await database.GetPendingMigrationsAsync(Cancellation));
         Assert.Equal(
-            "auth.__ef_migrations_history,auth.account,auth.account_identity,auth.auth_challenge,auth.auth_rate_limit,auth.auth_session,public.workspace",
+            "auth.__ef_migrations_history,auth.account,auth.account_identity,auth.auth_challenge,auth.auth_rate_limit,auth.auth_session,auth.owner_grant,public.workspace",
             await RunAsync(factory, "ConnectionString", ListTables));
     }
 

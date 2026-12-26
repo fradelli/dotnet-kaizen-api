@@ -44,6 +44,15 @@ internal sealed class AuthChallengeConfiguration : IEntityTypeConfiguration<Auth
     }
 }
 
+internal sealed class OwnerGrantConfiguration : IEntityTypeConfiguration<OwnerGrant>
+{
+    public void Configure(EntityTypeBuilder<OwnerGrant> builder)
+    {
+        builder.HasOne<Account>().WithMany().HasForeignKey(grant => grant.AccountId);
+        builder.Property(grant => grant.Id).ValueGeneratedNever();
+    }
+}
+
 internal sealed class AuthRateLimitConfiguration : IEntityTypeConfiguration<AuthRateLimit>
 {
     public void Configure(EntityTypeBuilder<AuthRateLimit> builder)

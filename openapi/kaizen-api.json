@@ -115,12 +115,12 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/ConsumeMagicLinkRequest"
+                "$ref": "#/components/schemas/ConsumeLinkRequest"
               }
             },
             "application/*+json": {
               "schema": {
-                "$ref": "#/components/schemas/ConsumeMagicLinkRequest"
+                "$ref": "#/components/schemas/ConsumeLinkRequest"
               }
             }
           },
@@ -231,6 +231,155 @@
           },
           "401": {
             "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblem"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/google/start": {
+      "get": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Go to Google to sign in",
+        "description": "For a navigation of the browser, not for a script. Every result ends in a page of the web app.",
+        "operationId": "startGoogleSignIn",
+        "parameters": [
+          {
+            "name": "locale",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "302": {
+            "description": "Found"
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/google/callback": {
+      "get": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Describes the address in the contract. The OpenID Connect handler answers it before this action, which\r\nruns only when Google is not configured.",
+        "description": "Only Google sends the browser here. Every result ends in a page of the web app.",
+        "operationId": "finishGoogleSignIn",
+        "responses": {
+          "302": {
+            "description": "Found"
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/google/confirm": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Finish a Google sign-in with the link of the email",
+        "description": "Creates the account or attaches Google to it, and sets the session cookie.",
+        "operationId": "confirmGoogleSignIn",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConsumeLinkRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConsumeLinkRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblem"
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "Gone",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -385,7 +534,7 @@
         },
         "description": "Problem Details (RFC 9457) with the fields that every error of this API has."
       },
-      "ConsumeMagicLinkRequest": {
+      "ConsumeLinkRequest": {
         "required": [
           "token"
         ],
@@ -446,6 +595,10 @@
           "email": {
             "maxLength": 254,
             "type": "string"
+          },
+          "locale": {
+            "type": "string",
+            "description": "The language of the email."
           }
         }
       },

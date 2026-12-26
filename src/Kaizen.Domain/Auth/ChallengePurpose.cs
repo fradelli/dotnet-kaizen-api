@@ -4,4 +4,10 @@ namespace Kaizen.Domain.Auth;
 public enum ChallengePurpose
 {
     SignIn,
+
+    /// <summary>Creates an account for a Google identity.</summary>
+    GoogleSignup,
+
+    /// <summary>Attaches a Google identity to an account that exists.</summary>
+    GoogleLink,
 }

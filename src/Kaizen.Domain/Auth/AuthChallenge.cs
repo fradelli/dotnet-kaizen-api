@@ -5,6 +5,7 @@ public sealed class AuthChallenge(
     Guid id,
     ChallengePurpose purpose,
     string email,
+    string? subject,
     string tokenHash,
     DateTimeOffset createdAt)
 {
@@ -15,6 +16,9 @@ public sealed class AuthChallenge(
     public ChallengePurpose Purpose { get; private set; } = purpose;
 
     public string Email { get; private set; } = email;
+
+    /// <summary>The Google identity that waits for this proof. A sign-in link has none.</summary>
+    public string? Subject { get; private set; } = subject;
 
     public string TokenHash { get; private set; } = tokenHash;
 

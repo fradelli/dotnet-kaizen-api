@@ -123,6 +123,10 @@ namespace Kaizen.Infrastructure.Persistence.Migrations
                         .HasColumnType("text")
                         .HasColumnName("purpose");
 
+                    b.Property<string>("Subject")
+                        .HasColumnType("text")
+                        .HasColumnName("subject");
+
                     b.Property<string>("TokenHash")
                         .IsRequired()
                         .HasColumnType("text")
@@ -199,6 +203,33 @@ namespace Kaizen.Infrastructure.Persistence.Migrations
                     b.ToTable("auth_session", "auth");
                 });
 
+            modelBuilder.Entity("Kaizen.Domain.Auth.OwnerGrant", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid?>("AccountId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("account_id");
+
+                    b.Property<string>("Email")
+                        .HasColumnType("text")
+                        .HasColumnName("email");
+
+                    b.Property<DateTimeOffset>("ExpiresAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("expires_at");
+
+                    b.HasKey("Id")
+                        .HasName("pk_owner_grant");
+
+                    b.HasIndex("AccountId")
+                        .HasDatabaseName("ix_owner_grant_account_id");
+
+                    b.ToTable("owner_grant", "auth");
+                });
+
             modelBuilder.Entity("Kaizen.Infrastructure.Auth.AuthRateLimit", b =>
                 {
                     b.Property<string>("Operation")
@@ -244,6 +275,14 @@ namespace Kaizen.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_auth_session_account_account_id");
+                });
+
+            modelBuilder.Entity("Kaizen.Domain.Auth.OwnerGrant", b =>
+                {
+                    b.HasOne("Kaizen.Domain.Auth.Account", null)
+                        .WithMany()
+                        .HasForeignKey("AccountId")
+                        .HasConstraintName("fk_owner_grant_account_account_id");
                 });
 #pragma warning restore 612, 618
         }

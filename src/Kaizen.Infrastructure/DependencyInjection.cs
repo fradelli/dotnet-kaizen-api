@@ -39,23 +39,29 @@ public static class DependencyInjection
         services.AddSingleton(provider =>
             new SignUpPolicy(provider.GetRequiredService<IOptions<AuthOptions>>().Value.SignUpEnabled));
         services.AddSingleton<ILinkSender, SmtpLinkSender>();
-        services.AddSingleton<MagicLinkWorker>();
-        services.AddSingleton<IMagicLinkRequests>(provider => provider.GetRequiredService<MagicLinkWorker>());
-        services.AddHostedService(provider => provider.GetRequiredService<MagicLinkWorker>());
+        services.AddSingleton<LinkWorker>();
+        services.AddSingleton<ILinkRequests>(provider => provider.GetRequiredService<LinkWorker>());
+        services.AddHostedService(provider => provider.GetRequiredService<LinkWorker>());
         services.AddSingleton<ExpiredDataCleaner>();
         services.AddHostedService(provider => provider.GetRequiredService<ExpiredDataCleaner>());
         services.AddScoped<IAccountStore, AccountStore>();
         services.AddScoped<IAuthTransaction, AuthTransaction>();
         services.AddScoped<IChallengeStore, ChallengeStore>();
+        services.AddScoped<IOwnerGrantStore, OwnerGrantStore>();
         services.AddScoped<IRateLimiter, RateLimiter>();
         services.AddScoped<ISessionStore, SessionStore>();
         services.AddScoped<AccountRegistrar>();
         services.AddScoped<AuthenticateSession>();
+        services.AddScoped<ConfirmGoogle>();
         services.AddScoped<ConsumeMagicLink>();
         services.AddScoped<GetSignInMethods>();
-        services.AddScoped<RequestMagicLink>();
-        services.AddScoped<SendMagicLink>();
+        services.AddScoped<GoogleAccounts>();
+        services.AddScoped<GrantOwner>();
+        services.AddScoped<LinkVerifier>();
+        services.AddScoped<RequestLink>();
+        services.AddScoped<SendLink>();
         services.AddScoped<SessionOpener>();
+        services.AddScoped<SignInWithGoogle>();
         services.AddScoped<SignOut>();
 
         return services;

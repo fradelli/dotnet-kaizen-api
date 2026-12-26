@@ -28,6 +28,18 @@ public sealed class AuthOptionsValidator(IHostEnvironment environment) : IValida
             failures.Add($"Auth__RateLimitSecret must have at least {MinimumSecretBytes} characters.");
         }
 
+        if (options.Google.ClientId.Length == 0 != (options.Google.ClientSecret.Length == 0))
+        {
+            failures.Add("Auth__Google__ClientId and Auth__Google__ClientSecret must both have a value or both be empty.");
+        }
+
+        if (options.Google.IsConfigured
+            && string.IsNullOrWhiteSpace(options.KeysDirectory)
+            && !environment.IsDevelopment())
+        {
+            failures.Add("Auth__KeysDirectory is required with Google sign-in outside development.");
+        }
+
         foreach (var limit in Enum.GetValues<RateLimit>())
         {
             if (options.Limits.Get(limit) is not { Permits: > 0, Window: var window } || window <= TimeSpan.Zero)

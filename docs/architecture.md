@@ -8,8 +8,8 @@ The API is a modular monolith. A dependency points only to a project lower in th
 
 | Project | Holds | Must not reference |
 | --- | --- | --- |
-| `Kaizen.Api` | Controllers, request and response types, HTTP errors, OpenAPI, and composition | — |
-| `Kaizen.Infrastructure` | Implementations of the ports: database, email, and external services | `Kaizen.Api` |
+| `Kaizen.Api` | Controllers, request and response types, HTTP errors, the OpenID Connect handler, OpenAPI, and composition | — |
+| `Kaizen.Infrastructure` | Implementations of the ports: database and email | `Kaizen.Api` |
 | `Kaizen.Application` | Use cases, their results, and the ports they need | ASP.NET Core, EF Core, Npgsql, OpenAPI |
 | `Kaizen.Domain` | Entities and rules that need no input or output | Any other project, or those packages |
 
@@ -64,5 +64,5 @@ Each operation has an explicit name in `camelCase`, verb first, such as `getRead
 
 ## Not here yet
 
-- Google and the password arrive with the next tasks of [KZ-E15](https://github.com/fradelli/playbook/blob/main/projects/kaizen/epics/E15-accounts-and-csharp-api/README.md).
+- The password arrives with the next tasks of [KZ-E15](https://github.com/fradelli/playbook/blob/main/projects/kaizen/epics/E15-accounts-and-csharp-api/README.md).
 - The container image and the deployment arrive with the hosting tasks.

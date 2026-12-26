@@ -24,6 +24,7 @@ builder.Services.AddExceptionHandler<UnexpectedExceptionHandler>();
 builder.Services.AddJson();
 builder.Services.AddTrustedProxy();
 builder.Services.AddSessionAuthentication();
+builder.Services.AddGoogleSignIn();
 builder.Services.AddContract();
 builder.Services.AddInfrastructure();
 
@@ -43,6 +44,21 @@ if (args is [DatabaseMigrator.Command])
     return;
 }
 
+if (args is [OwnerCommands.Grant])
+{
+    Environment.ExitCode = await OwnerCommands.GrantAsync(app.Services, Console.In, Console.Out);
+
+    return;
+}
+
+if (args is [OwnerCommands.Show])
+{
+    Environment.ExitCode = await OwnerCommands.ShowAsync(app.Services, Console.Out);
+
+    return;
+}
+
+app.RemoveUnconfiguredGoogle();
 app.UseForwardedHeaders();
 app.UseMiddleware<RequestIdMiddleware>();
 app.UseMiddleware<RequestLoggingMiddleware>();

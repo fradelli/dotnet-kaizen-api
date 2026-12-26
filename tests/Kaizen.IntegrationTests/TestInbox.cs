@@ -4,7 +4,7 @@ using Kaizen.Domain.Auth;
 
 namespace Kaizen.IntegrationTests;
 
-public sealed record SentLink(ChallengePurpose Purpose, string Email, string Token);
+public sealed record SentLink(ChallengePurpose Purpose, string Email, string Token, LinkLanguage Language);
 
 /// <summary>Receives the links instead of an SMTP server.</summary>
 public sealed class TestInbox : ILinkSender
@@ -18,10 +18,11 @@ public sealed class TestInbox : ILinkSender
         ChallengePurpose purpose,
         string email,
         string token,
+        LinkLanguage language,
         CancellationToken cancellationToken)
     {
         var fails = IsDown;
-        await _links.Writer.WriteAsync(new SentLink(purpose, email, token), cancellationToken);
+        await _links.Writer.WriteAsync(new SentLink(purpose, email, token, language), cancellationToken);
 
         if (fails)
         {

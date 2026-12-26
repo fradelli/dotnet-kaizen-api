@@ -17,6 +17,10 @@ public sealed record RequestMagicLinkRequest
     [EmailAddress]
     [MaxLength(254)]
     public required string Email { get; init; }
+
+    /// <summary>The language of the email.</summary>
+    [AllowedValues(Locales.Portuguese, Locales.English)]
+    public string Locale { get; init; } = Locales.English;
 }
 
 /// <param name="Status">Always <c>accepted</c>, whatever the email is.</param>
@@ -25,7 +29,7 @@ internal sealed record RequestMagicLinkResponse([property: Required] string Stat
     public static RequestMagicLinkResponse Accepted { get; } = new("accepted");
 }
 
-public sealed record ConsumeMagicLinkRequest
+public sealed record ConsumeLinkRequest
 {
     /// <summary>The value after <c>#token=</c> in the link.</summary>
     [Required]
