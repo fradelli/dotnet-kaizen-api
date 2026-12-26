@@ -37,6 +37,7 @@ A controller calls the use case directly. A read that has no rule can use its po
 | `Conflict` | 409 |
 | `Gone` | 410 |
 | `RuleViolation` | 422 |
+| `RateLimited` | 429, with `Retry-After` |
 | `Unavailable` | 503 |
 
 Every error body is Problem Details (`application/problem+json`) with two more fields:
@@ -63,5 +64,5 @@ Each operation has an explicit name in `camelCase`, verb first, such as `getRead
 
 ## Not here yet
 
-- The sign-in methods and their request limits arrive with the next tasks of [KZ-E15](https://github.com/fradelli/playbook/blob/main/projects/kaizen/epics/E15-accounts-and-csharp-api/README.md).
+- Google and the password arrive with the next tasks of [KZ-E15](https://github.com/fradelli/playbook/blob/main/projects/kaizen/epics/E15-accounts-and-csharp-api/README.md).
 - The container image and the deployment arrive with the hosting tasks.

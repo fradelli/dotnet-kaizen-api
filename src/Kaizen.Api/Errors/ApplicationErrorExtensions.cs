@@ -1,3 +1,4 @@
+using System.Globalization;
 using Kaizen.Application.Errors;
 using Microsoft.AspNetCore.Mvc;
 
@@ -13,6 +14,12 @@ internal static class ApplicationErrorExtensions
             error.Kind.GetStatus(),
             detail: error.Message);
         problem.Extensions[ProblemMetadata.CodeKey] = error.Code;
+
+        if (error.RetryAfter is { } wait)
+        {
+            controller.Response.Headers.RetryAfter =
+                Math.Ceiling(wait.TotalSeconds).ToString(CultureInfo.InvariantCulture);
+        }
 
         return new ObjectResult(problem) { StatusCode = problem.Status };
     }
@@ -42,6 +49,7 @@ internal static class ApplicationErrorExtensions
         ErrorKind.Conflict => StatusCodes.Status409Conflict,
         ErrorKind.Gone => StatusCodes.Status410Gone,
         ErrorKind.RuleViolation => StatusCodes.Status422UnprocessableEntity,
+        ErrorKind.RateLimited => StatusCodes.Status429TooManyRequests,
         ErrorKind.Unavailable => StatusCodes.Status503ServiceUnavailable,
         _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "Unknown error kind."),
     };

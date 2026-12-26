@@ -28,6 +28,31 @@ internal sealed class AccountIdentityConfiguration : IEntityTypeConfiguration<Ac
     }
 }
 
+internal sealed class AuthChallengeConfiguration : IEntityTypeConfiguration<AuthChallenge>
+{
+    public void Configure(EntityTypeBuilder<AuthChallenge> builder)
+    {
+        builder.HasIndex(challenge => challenge.TokenHash).IsUnique();
+        builder.HasIndex(challenge => challenge.ExpiresAt);
+
+        // One link of each purpose works at a time, also with two instances of the API.
+        builder.HasIndex(challenge => new { challenge.Email, challenge.Purpose })
+            .IsUnique()
+            .HasFilter("used_at IS NULL AND cancelled_at IS NULL");
+        builder.Property(challenge => challenge.Id).ValueGeneratedNever();
+        builder.Property(challenge => challenge.Purpose).HasConversion<SnakeCaseEnumConverter<ChallengePurpose>>();
+    }
+}
+
+internal sealed class AuthRateLimitConfiguration : IEntityTypeConfiguration<AuthRateLimit>
+{
+    public void Configure(EntityTypeBuilder<AuthRateLimit> builder)
+    {
+        builder.HasKey(counter => new { counter.Operation, counter.SubjectHash });
+        builder.HasIndex(counter => counter.ExpiresAt);
+    }
+}
+
 internal sealed class AuthSessionConfiguration : IEntityTypeConfiguration<AuthSession>
 {
     public void Configure(EntityTypeBuilder<AuthSession> builder)

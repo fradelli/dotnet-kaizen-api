@@ -10,6 +10,12 @@ public sealed class StartupTests
     [InlineData("Database:ConnectionString", "top-secret", "Database__ConnectionString")]
     [InlineData("Auth:AppOrigin", null, "Auth__AppOrigin")]
     [InlineData("Auth:AppOrigin", "http://top-secret", "Auth__AppOrigin")]
+    [InlineData("Auth:RateLimitSecret", null, "Auth__RateLimitSecret")]
+    [InlineData("Auth:RateLimitSecret", "top-secret", "Auth__RateLimitSecret")]
+    [InlineData("Auth:Limits:RequestLinkPerEmail:Permits", "0", "Auth__Limits__RequestLinkPerEmail")]
+    [InlineData("Email:Host", null, "Email__Host")]
+    [InlineData("Email:FromAddress", null, "Email__FromAddress")]
+    [InlineData("Email:Password", "top-secret", "Email__Password")]
     [InlineData("Proxy:TrustedNetworks:0", "top-secret", "Proxy__TrustedNetworks__0")]
     public void Wrong_setting_stops_the_startup_and_is_named(string key, string? value, string variable)
     {

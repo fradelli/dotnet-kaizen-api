@@ -9,5 +9,6 @@ public enum ErrorKind
     Conflict,
     Gone,
     RuleViolation,
+    RateLimited,
     Unavailable,
 }
