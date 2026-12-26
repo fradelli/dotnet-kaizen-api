@@ -1,0 +1,34 @@
+name: kaizen-api
+
+services:
+  postgres:
+    image: postgres:18.6-alpine
+    ports:
+      # 5432 to 5435 belong to nextjs-kaizen-app, and 5433 also to dotnet-suna-api.
+      - "127.0.0.1:5436:5432"
+    environment:
+      POSTGRES_DB: kaizen
+      POSTGRES_USER: kaizen_admin
+      POSTGRES_PASSWORD: admin-local-only
+      KAIZEN_AUTH_MIGRATION_PASSWORD: migration-local-only
+      KAIZEN_AUTH_RUNTIME_PASSWORD: runtime-local-only
+    volumes:
+      - postgres-data:/var/lib/postgresql
+      - ./database/setup-roles.sql:/docker-entrypoint-initdb.d/setup-roles.sql:ro
+    healthcheck:
+      # Over TCP, because the server that runs the setup file listens only on the socket.
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U kaizen_admin -d kaizen"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+  # The local inbox. It keeps every email in memory and sends none.
+  mailpit:
+    image: axllent/mailpit:v1.35.1
+    ports:
+      # 1026 and 8026 belong to dotnet-suna-api.
+      - "127.0.0.1:1027:1025"
+      - "127.0.0.1:8027:8025"
+
+volumes:
+  postgres-data:

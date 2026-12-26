@@ -1,0 +1,231 @@
+{
+  "repository": "fradelli/dotnet-kaizen-api",
+  "project": "kaizen",
+  "prefix": "KZ",
+  "kind": "api",
+  "baseBranch": "develop",
+  "install": "dotnet restore Kaizen.slnx --locked-mode",
+  "gates": [
+    {
+      "name": "restore",
+      "command": "dotnet restore Kaizen.slnx --locked-mode",
+      "classes": [
+        "feature",
+        "fix",
+        "refactor",
+        "tooling"
+      ],
+      "requires": [
+        ".NET SDK of global.json"
+      ]
+    },
+    {
+      "name": "format",
+      "command": "dotnet format Kaizen.slnx --no-restore --verify-no-changes",
+      "classes": [
+        "feature",
+        "fix",
+        "refactor",
+        "tooling"
+      ],
+      "requires": [
+        "restore"
+      ]
+    },
+    {
+      "name": "build",
+      "command": "dotnet build Kaizen.slnx --no-restore",
+      "classes": [
+        "feature",
+        "fix",
+        "refactor",
+        "tooling"
+      ],
+      "requires": [
+        "restore"
+      ]
+    },
+    {
+      "name": "test",
+      "command": "dotnet test --solution Kaizen.slnx --no-build",
+      "classes": [
+        "feature",
+        "fix",
+        "refactor",
+        "tooling"
+      ],
+      "requires": [
+        "build",
+        "Docker"
+      ]
+    },
+    {
+      "name": "contract",
+      "command": "dotnet run --project src/Kaizen.Api --no-launch-profile -- generate-openapi ../../openapi/kaizen-api.json && git diff --exit-code -- openapi/",
+      "classes": [
+        "feature",
+        "fix",
+        "refactor"
+      ],
+      "requires": [
+        ".NET SDK of global.json"
+      ]
+    },
+    {
+      "name": "governance",
+      "command": "node --test scripts/validate-governance.test.mjs",
+      "classes": [
+        "tooling"
+      ],
+      "requires": [
+        "Node.js 24"
+      ]
+    },
+    {
+      "name": "whitespace",
+      "command": "git diff --check",
+      "classes": [
+        "feature",
+        "fix",
+        "refactor",
+        "tooling",
+        "documentation"
+      ]
+    }
+  ],
+  "changeTypes": [
+    {
+      "name": "application",
+      "paths": [
+        "src/**",
+        "tests/**"
+      ],
+      "rules": [
+        {
+          "path": "docs/architecture.md",
+          "sections": [
+            "Projects",
+            "Modules",
+            "Errors"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "http",
+      "paths": [
+        "src/Kaizen.Api/**",
+        "openapi/**"
+      ],
+      "rules": [
+        {
+          "path": "docs/architecture.md",
+          "sections": [
+            "HTTP foundation",
+            "Contract"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "data",
+      "paths": [
+        "src/Kaizen.Infrastructure/Persistence/**",
+        "database/**",
+        "compose.yaml"
+      ],
+      "rules": [
+        {
+          "path": "docs/persistence.md"
+        }
+      ]
+    },
+    {
+      "name": "tooling",
+      "paths": [
+        ".github/**",
+        "scripts/**",
+        ".config/**",
+        "Directory.*.props",
+        "Kaizen.slnx",
+        "global.json",
+        "nuget.config",
+        ".editorconfig",
+        ".gitignore",
+        ".claude/**",
+        ".codex/**",
+        "docs/agents/**"
+      ],
+      "rules": [
+        {
+          "path": "CLAUDE.md",
+          "sections": [
+            "Code",
+            "Git and validation"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "documentation",
+      "paths": [
+        "docs/**/*.md",
+        "README.md",
+        "CLAUDE.md",
+        "AGENTS.md",
+        "CHANGELOG.md"
+      ],
+      "rules": [
+        {
+          "path": "fradelli/playbook: standards/general/writing.md"
+        }
+      ]
+    }
+  ],
+  "changelog": {
+    "kind": "file",
+    "path": "CHANGELOG.md",
+    "classes": [
+      "feature",
+      "fix",
+      "refactor",
+      "tooling",
+      "documentation"
+    ]
+  },
+  "humanReview": [
+    {
+      "paths": [
+        "src/Kaizen.Infrastructure/Persistence/Migrations/**",
+        "database/**"
+      ],
+      "reason": "Check compatibility with the running version, the role permissions, and rollback."
+    },
+    {
+      "paths": [
+        ".claude/agents/**",
+        ".codex/agents/**"
+      ],
+      "reason": "Verify discovery in a fresh host session when the routing changes."
+    }
+  ],
+  "generated": [
+    {
+      "paths": [
+        "openapi/kaizen-api.json"
+      ],
+      "command": "dotnet run --project src/Kaizen.Api --no-launch-profile -- generate-openapi ../../openapi/kaizen-api.json"
+    },
+    {
+      "paths": [
+        "**/packages.lock.json"
+      ],
+      "command": "dotnet restore Kaizen.slnx"
+    }
+  ],
+  "neverRead": [
+    ".env",
+    ".env.*",
+    ".claude/settings.local.json"
+  ]
+}

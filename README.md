@@ -1,0 +1,70 @@
+# Kaizen API
+
+The C# API of Kaizen. It will own accounts, sign-in, and sessions, as the [decision record](https://github.com/fradelli/nextjs-kaizen-app/blob/developer/docs/decisions/CSHARP-API-AND-AUTHENTICATION.md) explains. Schedule, training, and nutrition stay in [`fradelli/nextjs-kaizen-app`](https://github.com/fradelli/nextjs-kaizen-app).
+
+Today it has only the foundation: health endpoints and no sign-in.
+
+## Requirements
+
+- .NET SDK 10, at the version of [`global.json`](global.json)
+- Docker, for the local PostgreSQL, the test inbox, and the integration tests
+- Node.js 24, only for the governance check
+
+## Run
+
+```shell
+docker compose up --detach --wait
+dotnet run --project src/Kaizen.Api -- migrate
+dotnet run --project src/Kaizen.Api
+```
+
+The API answers at `http://localhost:5080`. In development, the contract is at `http://localhost:5080/openapi/kaizen-api.json`.
+
+| Local service | Address |
+| --- | --- |
+| API | `http://localhost:5080` |
+| PostgreSQL | `127.0.0.1:5436` |
+| Test inbox, SMTP | `127.0.0.1:1027` |
+| Test inbox, page | `http://localhost:8027` |
+
+These ports differ from the ones of `nextjs-kaizen-app` and `dotnet-suna-api`, so the three projects can run together. No code uses the inbox yet.
+
+Do not write `localhost` in a connection string: on Windows it tries IPv6 first and takes about two seconds to connect. Run `migrate` again after a pull that brings a migration.
+
+## Validate
+
+```shell
+dotnet restore Kaizen.slnx --locked-mode
+dotnet format Kaizen.slnx --no-restore --verify-no-changes
+dotnet build Kaizen.slnx --no-restore
+dotnet test --solution Kaizen.slnx --no-build
+```
+
+After a change to an endpoint, regenerate the contract and commit it. The path is relative to `src/Kaizen.Api`.
+
+```shell
+dotnet run --project src/Kaizen.Api --no-launch-profile -- generate-openapi ../../openapi/kaizen-api.json
+```
+
+After a change to a package, run `dotnet restore Kaizen.slnx` and commit the `packages.lock.json` files.
+
+## Configuration
+
+The API reads environment variables and stops at startup when one is wrong. The message names the variable and not its value.
+
+| Variable | Required | Meaning |
+| --- | --- | --- |
+| `Database__ConnectionString` | Yes | PostgreSQL connection of the runtime role |
+| `Database__MigrationConnectionString` | Only by `migrate` | PostgreSQL connection of the migration role. Do not give it to the running API |
+| `Proxy__TrustedNetworks__0`, `__1`, … | No | Networks of the proxy, such as `172.20.0.0/16`. Without one the API ignores `X-Forwarded-*` |
+
+`ASPNETCORE_ENVIRONMENT` is `Development`, `Staging` for preview, or `Production`, which is the default.
+
+The passwords in `compose.yaml` and `appsettings.Development.json` work only in the local containers.
+
+## Documents
+
+- [Architecture](docs/architecture.md): layers, modules, errors, and the HTTP foundation
+- [Persistence](docs/persistence.md): database roles, conventions, and migrations
+- [Agent rules](CLAUDE.md)
+- [Changelog](CHANGELOG.md)
