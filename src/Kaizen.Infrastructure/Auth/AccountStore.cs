@@ -12,17 +12,35 @@ internal sealed class AccountStore(KaizenDbContext context) : IAccountStore
         context.Set<Account>().AsNoTracking()
             .SingleOrDefaultAsync(account => account.Email == email, cancellationToken);
 
-    public Task TryCreateAsync(Account account, CancellationToken cancellationToken)
+    public Task<Account?> FindByIdentityAsync(
+        IdentityProvider provider,
+        string subject,
+        CancellationToken cancellationToken) =>
+        context.Set<AccountIdentity>()
+            .Where(identity => identity.Provider == provider && identity.Subject == subject)
+            .Join(
+                context.Set<Account>(),
+                identity => identity.AccountId,
+                account => account.Id,
+                (identity, account) => account)
+            .AsNoTracking()
+            .SingleOrDefaultAsync(cancellationToken);
+
+    public void Add(AccountIdentity identity) => context.Add(identity);
+
+    public async Task<bool> TryCreateAsync(Account account, CancellationToken cancellationToken)
     {
         var status = SnakeCaseEnumConverter<AccountStatus>.ToText(account.Status);
 
         // EF Core has no insert that ignores a conflict, and a failed one would end the transaction.
-        return context.Database.ExecuteSqlAsync(
+        var rows = await context.Database.ExecuteSqlAsync(
             $"""
             INSERT INTO auth.account (id, email, status, created_at)
             VALUES ({account.Id}, {account.Email}, {status}, {account.CreatedAt})
             ON CONFLICT (email) DO NOTHING
             """,
             cancellationToken);
+
+        return rows == 1;
     }
 }

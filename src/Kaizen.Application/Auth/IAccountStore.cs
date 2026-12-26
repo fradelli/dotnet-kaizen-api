@@ -6,8 +6,16 @@ public interface IAccountStore
 {
     Task<Account?> FindAsync(string email, CancellationToken cancellationToken);
 
+    Task<Account?> FindByIdentityAsync(
+        IdentityProvider provider,
+        string subject,
+        CancellationToken cancellationToken);
+
     /// <summary>
-    /// Saves the account at once. It does nothing when another request already created the account of the email.
+    /// Saves the account at once. Returns false when another request already created the account of
+    /// the email.
     /// </summary>
-    Task TryCreateAsync(Account account, CancellationToken cancellationToken);
+    Task<bool> TryCreateAsync(Account account, CancellationToken cancellationToken);
+
+    void Add(AccountIdentity identity);
 }

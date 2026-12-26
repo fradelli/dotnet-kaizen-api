@@ -40,6 +40,18 @@ public sealed class AuthTests
         Assert.Equal(expected, EmailNormalizer.Normalize(email));
 
     [Theory]
+    [InlineData("ana@gmail.com", true, null, true)]
+    [InlineData("Ana@Gmail.com", true, null, true)]
+    [InlineData("ana@gmail.com", false, null, false)]
+    [InlineData("ana@example.com", true, null, false)]
+    [InlineData("ana@example.com", true, "", false)]
+    [InlineData("ana@example.com", true, "example.com", true)]
+    [InlineData("ana@example.com", false, "example.com", false)]
+    [InlineData("ana@notgmail.com", true, null, false)]
+    public void Google_proves_only_a_mailbox_that_it_runs(string email, bool isVerified, string? domain, bool proves) =>
+        Assert.Equal(proves, new GoogleIdentity("subject", email, isVerified, domain).ProvesMailbox);
+
+    [Theory]
     [InlineData("Development", "http://localhost:3000", true)]
     [InlineData("Production", "https://app.example.com", true)]
     [InlineData("Production", "http://app.example.com", false)]

@@ -6,8 +6,8 @@ namespace Kaizen.Application.Auth;
 /// <summary>Turns a magic link into a session, and creates the account on the first sign-in.</summary>
 public sealed class ConsumeMagicLink(
     IAuthTransaction transaction,
-    IChallengeStore challenges,
     IRateLimiter limiter,
+    LinkVerifier verifier,
     AccountRegistrar registrar,
     SessionOpener opener,
     TimeProvider clock)
@@ -25,49 +25,41 @@ public sealed class ConsumeMagicLink(
         var startedAt = clock.GetUtcNow();
 
         return await transaction.RunAsync(
-            () => ConsumeAsync(OpaqueToken.Hash(token), address, startedAt, cancellationToken),
+            () => ConsumeAsync(token, address, startedAt, cancellationToken),
             cancellationToken);
     }
 
     private async Task<Result<OpenedSession>> ConsumeAsync(
-        string tokenHash,
+        string token,
         string address,
         DateTimeOffset startedAt,
         CancellationToken cancellationToken)
     {
-        // The lock makes a second click wait, and then find the link used.
-        var link = await challenges.LockAsync(tokenHash, cancellationToken);
+        var link = await verifier.LockAsync(token, [ChallengePurpose.SignIn], cancellationToken);
 
-        if (link is not { Purpose: ChallengePurpose.SignIn })
+        if (!link.IsSuccess)
         {
-            return AuthErrors.InvalidLink;
-        }
-
-        if (link.UsedAt is not null)
-        {
-            return AuthErrors.LinkAlreadyUsed;
-        }
-
-        if (link.CancelledAt is not null)
-        {
-            return AuthErrors.LinkReplaced;
-        }
-
-        if (link.IsExpired(clock.GetUtcNow()))
-        {
-            return AuthErrors.LinkExpired;
+            return link.Error;
         }
 
         // A refused signup leaves the link unused, so the person can try again while it lasts.
-        var account = await registrar.FindOrCreateAsync(link.Email, address, cancellationToken);
+        var registered = await registrar.FindOrCreateAsync(
+            link.Value.Email,
+            address,
+            isInvited: false,
+            cancellationToken);
 
-        if (!account.IsSuccess)
+        if (!registered.IsSuccess)
         {
-            return account.Error;
+            return registered.Error;
         }
 
-        link.Use(clock.GetUtcNow());
+        link.Value.Use(clock.GetUtcNow());
 
-        return await opener.OpenAsync(account.Value.Id, SignInMethod.MagicLink, startedAt, cancellationToken);
+        return await opener.OpenAsync(
+            registered.Value.Account.Id,
+            SignInMethod.MagicLink,
+            startedAt,
+            cancellationToken);
     }
 }

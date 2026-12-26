@@ -40,7 +40,7 @@ public sealed partial class AuthController(SessionCookie cookie, ILogger<AuthCon
     [ProducesResponseType<ApiProblem>(StatusCodes.Status429TooManyRequests, "application/problem+json")]
     public async Task<IActionResult> RequestMagicLink(
         RequestMagicLinkRequest body,
-        [FromServices] RequestMagicLink request,
+        [FromServices] RequestLink request,
         CancellationToken cancellationToken)
     {
         if (EmailNormalizer.Normalize(body.Email) is not { } email)
@@ -50,7 +50,10 @@ public sealed partial class AuthController(SessionCookie cookie, ILogger<AuthCon
             return ValidationProblem();
         }
 
-        return await request.ExecuteAsync(email, HttpContext.GetClientAddress(), cancellationToken) is { } error
+        return await request.ExecuteAsync(
+            new LinkRequest(email, Locales.Read(body.Locale)),
+            HttpContext.GetClientAddress(),
+            cancellationToken) is { } error
             ? this.ToProblem(error)
             : Accepted(RequestMagicLinkResponse.Accepted);
     }
@@ -66,7 +69,7 @@ public sealed partial class AuthController(SessionCookie cookie, ILogger<AuthCon
     [ProducesResponseType<ApiProblem>(StatusCodes.Status410Gone, "application/problem+json")]
     [ProducesResponseType<ApiProblem>(StatusCodes.Status429TooManyRequests, "application/problem+json")]
     public async Task<IActionResult> ConsumeMagicLink(
-        ConsumeMagicLinkRequest body,
+        ConsumeLinkRequest body,
         [FromServices] ConsumeMagicLink consume,
         CancellationToken cancellationToken)
     {

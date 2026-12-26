@@ -21,13 +21,14 @@ internal sealed class SmtpLinkSender(
         ChallengePurpose purpose,
         string email,
         string token,
+        LinkLanguage language,
         CancellationToken cancellationToken)
     {
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         timeout.CancelAfter(_timeout);
 
         var options = smtp.Value;
-        using var message = CreateMessage(purpose, email, token);
+        using var message = CreateMessage(purpose, email, token, language);
         using var client = new SmtpClient();
 
         await client.ConnectAsync(options.Host, options.Port, GetSecurity(options.Port), timeout.Token);
@@ -41,36 +42,32 @@ internal sealed class SmtpLinkSender(
         await client.DisconnectAsync(quit: true, timeout.Token);
     }
 
-    private MimeMessage CreateMessage(ChallengePurpose purpose, string email, string token)
+    private MimeMessage CreateMessage(ChallengePurpose purpose, string email, string token, LinkLanguage language)
     {
-        var (path, subject, action) = purpose switch
-        {
-            ChallengePurpose.SignIn => ("/sign-in/magic-link", "Seu link para entrar no Kaizen", "Entrar no Kaizen"),
-            _ => throw new ArgumentOutOfRangeException(nameof(purpose), purpose, "Unknown purpose."),
-        };
+        var path = purpose == ChallengePurpose.SignIn ? "/sign-in/magic-link" : "/sign-in/google";
+        var text = LinkText.Get(purpose, language);
 
         // The browser sends no fragment to a server, so the token stays out of every access log.
         // It has only letters, digits, "-", and "_", so the link needs no escape in HTML.
         var link = $"{auth.Value.AppOrigin}{path}#token={token}";
-        var minutes = AuthChallenge.Lifetime.TotalMinutes;
-        var message = new MimeMessage { Subject = subject };
+        var message = new MimeMessage { Subject = text.Subject };
         message.From.Add(new MailboxAddress("Kaizen", smtp.Value.FromAddress));
         message.To.Add(new MailboxAddress(string.Empty, email));
         message.Body = new BodyBuilder
         {
             TextBody = $"""
-                {action}:
+                {text.Action}:
 
                 {link}
 
-                O link vale por {minutes} minutos e funciona uma única vez.
+                {text.Validity}
 
-                Se você não pediu este link, ignore este e-mail.
+                {text.Warning}
                 """,
             HtmlBody = $"""
-                <p><a href="{link}">{action}</a></p>
-                <p>O link vale por {minutes} minutos e funciona uma única vez.</p>
-                <p>Se você não pediu este link, ignore este e-mail.</p>
+                <p><a href="{link}">{text.Action}</a></p>
+                <p>{text.Validity}</p>
+                <p>{text.Warning}</p>
                 """,
         }.ToMessageBody();
 

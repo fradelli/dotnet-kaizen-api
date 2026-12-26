@@ -7,22 +7,22 @@ using Microsoft.Extensions.Logging;
 namespace Kaizen.Infrastructure.Auth;
 
 /// <summary>
-/// Runs the magic link requests one by one, in order, so the newest link is the one that works.
+/// Runs the link requests one by one, in order, so the newest link is the one that works.
 /// The requests live in memory: a crash loses the ones that wait, and the person asks again.
 /// </summary>
-internal sealed partial class MagicLinkWorker(IServiceScopeFactory scopes, ILogger<MagicLinkWorker> logger)
-    : BackgroundService, IMagicLinkRequests
+internal sealed partial class LinkWorker(IServiceScopeFactory scopes, ILogger<LinkWorker> logger)
+    : BackgroundService, ILinkRequests
 {
     private const int Capacity = 1000;
 
-    private readonly Channel<string> _emails = Channel.CreateBounded<string>(Capacity);
+    private readonly Channel<LinkRequest> _requests = Channel.CreateBounded<LinkRequest>(Capacity);
 
-    public bool TryAdd(string email) => _emails.Writer.TryWrite(email);
+    public bool TryAdd(LinkRequest request) => _requests.Writer.TryWrite(request);
 
     public override async Task StopAsync(CancellationToken cancellationToken)
     {
         // The requests that already wait are sent before the process ends.
-        _emails.Writer.TryComplete();
+        _requests.Writer.TryComplete();
 
         if (ExecuteTask is { } execution)
         {
@@ -34,18 +34,18 @@ internal sealed partial class MagicLinkWorker(IServiceScopeFactory scopes, ILogg
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
-        await foreach (var email in _emails.Reader.ReadAllAsync(stoppingToken))
+        await foreach (var request in _requests.Reader.ReadAllAsync(stoppingToken))
         {
-            await SendAsync(email, stoppingToken);
+            await SendAsync(request, stoppingToken);
         }
     }
 
-    private async Task SendAsync(string email, CancellationToken cancellationToken)
+    private async Task SendAsync(LinkRequest request, CancellationToken cancellationToken)
     {
         try
         {
             await using var scope = scopes.CreateAsyncScope();
-            await scope.ServiceProvider.GetRequiredService<SendMagicLink>().ExecuteAsync(email, cancellationToken);
+            await scope.ServiceProvider.GetRequiredService<SendLink>().ExecuteAsync(request, cancellationToken);
         }
         catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
         {
@@ -54,6 +54,6 @@ internal sealed partial class MagicLinkWorker(IServiceScopeFactory scopes, ILogg
         }
     }
 
-    [LoggerMessage(EventName = "link_not_sent", Level = LogLevel.Error, Message = "Magic link was not sent: {ExceptionType}")]
+    [LoggerMessage(EventName = "link_not_sent", Level = LogLevel.Error, Message = "Link was not sent: {ExceptionType}")]
     private partial void LogFailure(string? exceptionType);
 }

@@ -10,6 +10,10 @@ using Npgsql;
 
 namespace Kaizen.IntegrationTests;
 
+/// <param name="Path">Where Google sends the browser.</param>
+/// <param name="Cookies">What the browser received at the start.</param>
+internal sealed record ApprovedSignIn(string Path, string Cookies);
+
 /// <summary>
 /// A browser that keeps no cookie, so each test chooses the token that it sends. A test about sessions opens
 /// one directly with <see cref="SessionOpener"/>. A test about a sign-in method uses its endpoints.
@@ -19,7 +23,7 @@ internal sealed class AuthClient(ApiFactory factory) : IDisposable
     public const string CookieName = "__Host-kaizen_session";
 
     private readonly HttpClient _http =
-        factory.CreateClient(new WebApplicationFactoryClientOptions { HandleCookies = false });
+        factory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false, HandleCookies = false });
 
     private static CancellationToken Cancellation => TestContext.Current.CancellationToken;
 
@@ -89,6 +93,56 @@ internal sealed class AuthClient(ApiFactory factory) : IDisposable
 
     public Task<HttpResponseMessage> ConsumeAsync(string token) =>
         SendAsync(HttpMethod.Post, "/auth/magic-link/consume", token: null, content: JsonContent.Create(new { token }));
+
+    public Task<HttpResponseMessage> ConfirmAsync(string token) =>
+        SendAsync(HttpMethod.Post, "/auth/google/confirm", token: null, content: JsonContent.Create(new { token }));
+
+    /// <summary>Starts a Google sign-in. Returns null when it reaches Google, or the result of the page.</summary>
+    public async Task<string?> StartAsync()
+    {
+        using var response = await SendAsync(HttpMethod.Get, "/auth/google/start", token: null, origin: null);
+
+        return response.Headers.Location!.Host == "accounts.google.com" ? null : ReadResult(response);
+    }
+
+    /// <summary>Goes to Google and accepts, without coming back.</summary>
+    public async Task<ApprovedSignIn> ApproveAsync(GoogleToken google, string query = "")
+    {
+        using var response = await SendAsync(HttpMethod.Get, $"/auth/google/start{query}", token: null, origin: null);
+        Assert.StartsWith("https://accounts.google.com/", $"{response.Headers.Location}", StringComparison.Ordinal);
+        var cookies = response.Headers.GetValues("Set-Cookie").Select(cookie => cookie.Split(';')[0]);
+
+        return new ApprovedSignIn(
+            factory.Google.Approve(response.Headers.Location!, google),
+            string.Join("; ", cookies));
+    }
+
+    /// <summary>Comes back from Google. Returns the result of the page and the session token, when there is one.</summary>
+    public async Task<(string Result, string? Token)> ReturnAsync(ApprovedSignIn approved)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Get, approved.Path);
+        request.Headers.TryAddWithoutValidation("Cookie", approved.Cookies);
+        using var response = await _http.SendAsync(request, Cancellation);
+        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+        Assert.True(response.Headers.CacheControl!.NoStore);
+        var session = response.Headers.TryGetValues("Set-Cookie", out var cookies)
+            ? cookies.SingleOrDefault(cookie => cookie.StartsWith(CookieName, StringComparison.Ordinal))
+            : null;
+
+        return (ReadResult(response), session?.Split(';')[0][$"{CookieName}=".Length..]);
+    }
+
+    public async Task<(string Result, string? Token)> SignInWithGoogleAsync(GoogleToken google) =>
+        await ReturnAsync(await ApproveAsync(google));
+
+    private static string ReadResult(HttpResponseMessage response)
+    {
+        const string page = "https://app.example.com/sign-in/google?result=";
+        var location = response.Headers.Location!.ToString();
+        Assert.StartsWith(page, location, StringComparison.Ordinal);
+
+        return location[page.Length..];
+    }
 
     /// <summary>Reads the session token that a sign-in wrote in the cookie.</summary>
     public static string ReadToken(HttpResponseMessage response) =>

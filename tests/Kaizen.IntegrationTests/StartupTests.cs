@@ -13,6 +13,8 @@ public sealed class StartupTests
     [InlineData("Auth:RateLimitSecret", null, "Auth__RateLimitSecret")]
     [InlineData("Auth:RateLimitSecret", "top-secret", "Auth__RateLimitSecret")]
     [InlineData("Auth:Limits:RequestLinkPerEmail:Permits", "0", "Auth__Limits__RequestLinkPerEmail")]
+    [InlineData("Auth:Google:ClientSecret", "top-secret", "Auth__Google__ClientSecret")]
+    [InlineData("Auth:Google:ClientId", "top-secret", "Auth__KeysDirectory")]
     [InlineData("Email:Host", null, "Email__Host")]
     [InlineData("Email:FromAddress", null, "Email__FromAddress")]
     [InlineData("Email:Password", "top-secret", "Email__Password")]

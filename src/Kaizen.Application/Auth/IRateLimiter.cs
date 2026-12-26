@@ -6,6 +6,7 @@ public enum RateLimit
     RequestLinkPerAddress,
     RequestLinkPerEmail,
     ConsumeLinkPerAddress,
+    StartGooglePerAddress,
     CreateAccountPerAddress,
     CreateAccountInTotal,
 }

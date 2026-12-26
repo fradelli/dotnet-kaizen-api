@@ -24,6 +24,16 @@ public static class AuthErrors
     public static ApplicationError SignUpClosed { get; } =
         new(ErrorKind.Forbidden, "sign_up_closed", "New accounts are not open.");
 
+    public static ApplicationError EmailNotVerified { get; } =
+        new(ErrorKind.Forbidden, "email_not_verified", "Google did not verify the email.");
+
+    /// <summary>The account has another Google identity, or the identity has another account.</summary>
+    public static ApplicationError IdentityConflict { get; } =
+        new(ErrorKind.Conflict, "external_identity_conflict", "The Google account cannot be used for this email.");
+
+    public static ApplicationError OwnerExists { get; } =
+        new(ErrorKind.Conflict, "owner_exists", "The owner already exists.");
+
     public static ApplicationError TooManyPendingRequests { get; } =
         new(ErrorKind.Unavailable, ErrorCodes.ServiceUnavailable, "The API cannot accept the request now.");
 

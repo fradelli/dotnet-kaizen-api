@@ -132,7 +132,8 @@
       "paths": [
         "src/**/Auth/**",
         "src/Kaizen.Infrastructure/Email/**",
-        "src/Kaizen.Api/Controllers/AuthController.cs"
+        "src/Kaizen.Api/Controllers/AuthController.cs",
+        "src/Kaizen.Api/Controllers/GoogleController.cs"
       ],
       "rules": [
         {

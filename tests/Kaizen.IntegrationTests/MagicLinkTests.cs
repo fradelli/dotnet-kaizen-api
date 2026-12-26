@@ -1,4 +1,5 @@
 using System.Net;
+using System.Net.Http.Json;
 using Kaizen.Application.Auth;
 using Kaizen.Infrastructure.Auth;
 using Microsoft.Extensions.DependencyInjection;
@@ -209,7 +210,7 @@ public sealed class MagicLinkTests(PostgresFixture postgres)
             Email, session, lost.Token, link.Token, OpaqueToken.Hash(lost.Token), OpaqueToken.Hash(link.Token),
         ];
 
-        Assert.Contains("Magic link was not sent: System.InvalidOperationException ", factory.Logs);
+        Assert.Contains("Link was not sent: System.InvalidOperationException ", factory.Logs);
         Assert.DoesNotContain(factory.Logs, line => secrets
             .Any(secret => line.Contains(secret, StringComparison.OrdinalIgnoreCase)));
 
@@ -221,6 +222,27 @@ public sealed class MagicLinkTests(PostgresFixture postgres)
             """))!;
         Assert.Contains(OpaqueToken.Hash(link.Token), rows, StringComparison.Ordinal);
         Assert.DoesNotContain(link.Token, rows, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData(null, LinkLanguage.English)]
+    [InlineData("en", LinkLanguage.English)]
+    [InlineData("pt-BR", LinkLanguage.Portuguese)]
+    public async Task Email_uses_the_language_of_the_request(string? locale, LinkLanguage language)
+    {
+        await using var factory = await postgres.CreateApiAsync();
+        factory.UseGoogle();
+        using var client = new AuthClient(factory);
+        object body = locale is null ? new { email = Email } : new { email = Email, locale };
+        using var response = await client.SendAsync(
+            HttpMethod.Post, "/auth/magic-link/request", token: null, content: JsonContent.Create(body));
+        Assert.Equal(language, (await factory.Inbox.ReadAsync()).Language);
+
+        var google = await client.ApproveAsync(
+            new GoogleToken(Email: Email),
+            locale is null ? string.Empty : $"?locale={locale}");
+        await client.ReturnAsync(google);
+        Assert.Equal(language, (await factory.Inbox.ReadAsync()).Language);
     }
 
     [Fact]

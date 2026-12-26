@@ -1,5 +1,7 @@
 using System.Collections.Concurrent;
+using Kaizen.Api.Auth;
 using Kaizen.Application.Auth;
+using Microsoft.AspNetCore.Authentication.OpenIdConnect;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
@@ -27,12 +29,22 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
 
     public TestClock Clock { get; } = new();
 
+    public FakeGoogle Google { get; set; } = new();
+
     public TestInbox Inbox { get; } = new();
 
     public ConcurrentQueue<string> Logs { get; } = new();
 
     /// <summary>The address that the API sees as its caller. The test server has none.</summary>
     public System.Net.IPAddress? CallerAddress { get; init; }
+
+    /// <summary>Configures the Google client. Call it before the API starts.</summary>
+    public void UseGoogle()
+    {
+        Settings["Auth:Google:ClientId"] = FakeGoogle.ClientId;
+        Settings["Auth:Google:ClientSecret"] = FakeGoogle.ClientSecret;
+        Settings["Auth:KeysDirectory"] = Path.Combine(AppContext.BaseDirectory, "test-keys", Guid.NewGuid().ToString("N"));
+    }
 
     /// <summary>Returns another instance of the API on the same database, with its own inbox and clock.</summary>
     public ApiFactory CreateSibling(System.Net.IPAddress? callerAddress = null)
@@ -68,6 +80,9 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
             services.AddControllers().AddApplicationPart(typeof(ProbeController).Assembly);
             services.AddSingleton<TimeProvider>(Clock);
             services.AddSingleton<ILinkSender>(Inbox);
+            services.Configure<OpenIdConnectOptions>(
+                GoogleSetup.SchemeName,
+                options => options.BackchannelHttpHandler = Google);
             services.AddSingleton<IStartupFilter>(new CallerAddressFilter(CallerAddress));
             services.AddSingleton<ILoggerProvider>(new LogCollector(Logs));
         });
