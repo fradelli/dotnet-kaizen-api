@@ -128,6 +128,18 @@
       ]
     },
     {
+      "name": "authentication",
+      "paths": [
+        "src/**/Auth/**",
+        "src/Kaizen.Api/Controllers/AuthController.cs"
+      ],
+      "rules": [
+        {
+          "path": "docs/authentication.md"
+        }
+      ]
+    },
+    {
       "name": "data",
       "paths": [
         "src/Kaizen.Infrastructure/Persistence/**",
@@ -194,6 +206,13 @@
     ]
   },
   "humanReview": [
+    {
+      "paths": [
+        "src/**/Auth/**",
+        "src/Kaizen.Api/Http/AppOriginMiddleware.cs"
+      ],
+      "reason": "Check that no change lets a revoked session continue or exposes a token."
+    },
     {
       "paths": [
         "src/Kaizen.Infrastructure/Persistence/Migrations/**",

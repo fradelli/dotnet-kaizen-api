@@ -13,7 +13,7 @@ The roadmap and the shared standards live in [`fradelli/playbook`](https://githu
 
 ## Code
 
-- Read [`docs/architecture.md`](docs/architecture.md) before adding a module, an error, or an endpoint, and [`docs/persistence.md`](docs/persistence.md) before changing a table.
+- Read [`docs/architecture.md`](docs/architecture.md) before adding a module, an error, or an endpoint, and [`docs/persistence.md`](docs/persistence.md) before changing a table, and [`docs/authentication.md`](docs/authentication.md) before touching a session.
 - Follow the approved [decision record](https://github.com/fradelli/nextjs-kaizen-app/blob/developer/docs/decisions/CSHARP-API-AND-AUTHENTICATION.md). Change it before the code when they differ.
 - Touch only the `auth` schema. Prisma owns `public`.
 - Keep package versions in `Directory.Packages.props`, on the 10.x line for Microsoft and Npgsql packages.

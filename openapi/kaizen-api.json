@@ -5,6 +5,106 @@
     "version": "1.0.0"
   },
   "paths": {
+    "/auth/me": {
+      "get": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Check the session and get its account",
+        "operationId": "getCurrentAccount",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CurrentAccountResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblem"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/sign-out": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "End the session in use",
+        "description": "The answer is the same when the session already ended.",
+        "operationId": "signOut",
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/sign-out-all": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "End every session of the account",
+        "operationId": "signOutAll",
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblem"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/health/live": {
       "get": {
         "tags": [
@@ -138,6 +238,32 @@
         },
         "description": "Problem Details (RFC 9457) with the fields that every error of this API has."
       },
+      "CurrentAccountResponse": {
+        "required": [
+          "id",
+          "email",
+          "signInMethods"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Never changes, even when the email or the sign-in method does.",
+            "format": "uuid"
+          },
+          "email": {
+            "type": "string",
+            "description": "The verified email of the account."
+          },
+          "signInMethods": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SignInMethod"
+            },
+            "description": "How the person can sign in to this account."
+          }
+        }
+      },
       "HealthResponse": {
         "required": [
           "status"
@@ -149,10 +275,20 @@
             "description": "Always `ok`. A failure answers with Problem Details."
           }
         }
+      },
+      "SignInMethod": {
+        "enum": [
+          "google",
+          "magic_link",
+          "password"
+        ]
       }
     }
   },
   "tags": [
+    {
+      "name": "Auth"
+    },
     {
       "name": "Health"
     }

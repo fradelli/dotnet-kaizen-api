@@ -17,13 +17,13 @@ The API is a modular monolith. A dependency points only to a project lower in th
 
 ## Modules
 
-Inside each project, one folder holds one module. `Auth` is the first. A module calls another through a use case, never through its tables or internal types. Code that every module needs stays in the folders that exist now: `Errors`, `Health`, `Http`, `Json`, `OpenApi`, and `Persistence`.
+Inside each project, one folder holds one module. `Auth` is the first. A module calls another through a use case, never through its tables or internal types. Code that every module needs stays in the folders that exist now: `Errors`, `Health`, `Http`, `Json`, `OpenApi`, `Persistence`, and `Results`.
 
 A controller calls the use case directly. A read that has no rule can use its port without a use case, as `HealthController` does. The API has no mediator, generic repository, or automatic mapping.
 
 ## Errors
 
-- A use case returns an `ApplicationError` for a failure that it expects.
+- A use case returns `Result<T>`: the value, or an `ApplicationError` for a failure that it expects.
 - `ApplicationError` has a kind, which decides the HTTP status, and a public code.
 - A controller turns the error into a response with `this.ToProblem(error)`.
 - An exception means a defect or an outage. It answers 500 with `internal_error` and never shows its message.
@@ -51,6 +51,7 @@ A request that fails validation has the code `validation_error` and the messages
 - **Request ID:** the API keeps the `X-Request-Id` or `X-Correlation-Id` of the caller when it has only letters, digits, `.`, `_`, and `-`, up to 128 characters. Otherwise it creates one.
 - **Logs:** one JSON object per line. The request line has method, path, status, and duration. Logs never hold the query, headers, body, IP address, or the message of an unexpected exception, because each can carry personal data. Do not put personal data in a path.
 - **Proxy:** the API accepts `X-Forwarded-For`, `X-Forwarded-Host`, and `X-Forwarded-Proto` only from a network in `Proxy__TrustedNetworks`, and only the last hop.
+- **Origin:** a request that can change state must come from `Auth__AppOrigin`. See [authentication](authentication.md#requests-that-change-state).
 - **CORS:** off. The browser reaches the API and Next.js through one origin.
 - **Health:** `/health/live` says that the process runs. `/health/ready` also needs the database, and waits for it for two seconds.
 
@@ -62,5 +63,5 @@ Each operation has an explicit name in `camelCase`, verb first, such as `getRead
 
 ## Not here yet
 
-- Sign-in, sessions, and their request limits arrive with the next tasks of [KZ-E15](https://github.com/fradelli/playbook/blob/main/projects/kaizen/epics/E15-accounts-and-csharp-api/README.md).
+- The sign-in methods and their request limits arrive with the next tasks of [KZ-E15](https://github.com/fradelli/playbook/blob/main/projects/kaizen/epics/E15-accounts-and-csharp-api/README.md).
 - The container image and the deployment arrive with the hosting tasks.

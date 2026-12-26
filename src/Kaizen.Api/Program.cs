@@ -1,3 +1,4 @@
+using Kaizen.Api.Auth;
 using Kaizen.Api.Errors;
 using Kaizen.Api.Http;
 using Kaizen.Api.Json;
@@ -22,6 +23,7 @@ builder.Services.AddProblemDetails(options => options.CustomizeProblemDetails = 
 builder.Services.AddExceptionHandler<UnexpectedExceptionHandler>();
 builder.Services.AddJson();
 builder.Services.AddTrustedProxy();
+builder.Services.AddSessionAuthentication();
 builder.Services.AddContract();
 builder.Services.AddInfrastructure();
 
@@ -46,7 +48,10 @@ app.UseMiddleware<RequestIdMiddleware>();
 app.UseMiddleware<RequestLoggingMiddleware>();
 app.UseExceptionHandler();
 app.UseStatusCodePages();
+app.UseMiddleware<AppOriginMiddleware>();
 app.UseRouting();
+app.UseAuthentication();
+app.UseAuthorization();
 app.MapControllers();
 
 if (app.Environment.IsDevelopment())
