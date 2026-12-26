@@ -291,7 +291,7 @@
         "tags": [
           "Auth"
         ],
-        "summary": "Describes the address in the contract. The OpenID Connect handler answers it before this action, which\r\nruns only when Google is not configured.",
+        "summary": "Receive the answer of Google",
         "description": "Only Google sends the browser here. Every result ends in a page of the web app.",
         "operationId": "finishGoogleSignIn",
         "responses": {

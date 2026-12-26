@@ -58,10 +58,8 @@ public sealed partial class GoogleController(
         return new EmptyResult();
     }
 
-    /// <summary>
-    /// Describes the address in the contract. The OpenID Connect handler answers it before this action, which
-    /// runs only when Google is not configured.
-    /// </summary>
+    // Describes the address in the contract. The OpenID Connect handler answers it before this action, which
+    // runs only when Google is not configured.
     [HttpGet("callback", Name = "finishGoogleSignIn")]
     [EndpointSummary("Receive the answer of Google")]
     [EndpointDescription("Only Google sends the browser here. Every result ends in a page of the web app.")]
